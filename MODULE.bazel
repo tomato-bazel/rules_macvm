@@ -23,3 +23,6 @@ register_toolchains(
     "@vfkit//:vfkit_toolchain_def",
     dev_dependency = True,
 )
+
+# Dev-only: generates README.md and docs/.
+bazel_dep(name = "rules_readme", version = "0.0.5", dev_dependency = True)

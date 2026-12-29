@@ -1,12 +1,4 @@
-load("@bazel_skylib//rules:diff_test.bzl", "diff_test")
-load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
-load("@stardoc//stardoc:stardoc.bzl", "stardoc")
-
-package(default_visibility = ["//visibility:public"])
-
-# Reference docs are stardoc-generated AND committed; the diff_tests gate
-# that the committed copies match the docstrings. Regenerate with
-# `bazel run //docs:update`.
+load("@rules_readme//readme:module.bzl", "api_docs", "module_readme")
 
 _DOCS = {
     "vm_defs": ("//vm:defs.bzl", "//vm:defs_bzl"),
@@ -16,27 +8,25 @@ _DOCS = {
     "image": ("//image:defs.bzl", "//image:defs_bzl"),
 }
 
-[
-    stardoc(
-        name = name + "_doc",
-        out = name + ".md.generated",
-        input = input,
-        deps = [lib],
-    )
-    for name, (input, lib) in _DOCS.items()
-]
-
-[
-    diff_test(
-        name = name + "_doc_up_to_date",
-        file1 = name + ".md",
-        file2 = ":" + name + "_doc",
-    )
-    for name in _DOCS
-]
-
-sh_binary(
+# bazel run //docs:update writes these pages from the docstrings.
+api_docs(
     name = "update",
-    srcs = ["update.sh"],
-    data = [":" + name + "_doc" for name in _DOCS],
+    docs = {
+        name + ".md": [
+            src,
+            lib,
+        ]
+        for name, (src, lib) in _DOCS.items()
+    },
+)
+
+# The README is generated: edit README.md.tmpl, then bazel run //docs:module_readme.write.
+module_readme(
+    name = "module_readme",
+    setup = """
+vfkit = use_extension("@rules_macvm//providers/vfkit:extensions.bzl", "vfkit")
+use_repo(vfkit, "vfkit")
+register_toolchains("@vfkit//:vfkit_toolchain_def")
+""",
+    template = "README.md.tmpl",
 )
